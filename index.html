@@ -6,14 +6,11 @@
 <title>My Memories</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     font-family: Arial, sans-serif;
     background: #f3f3f3;
-    margin: 0;
     padding: 20px;
     color: #333;
 }
@@ -24,12 +21,9 @@ body {
     background: white;
     padding: 25px;
     border-radius: 15px;
-    box-shadow: 0 3px 12px #0002;
 }
 
-h1 {
-    text-align: center;
-}
+h1, h2 { text-align: center; }
 
 input, textarea, button {
     width: 100%;
@@ -43,10 +37,7 @@ input, textarea {
     border: 1px solid #ccc;
 }
 
-textarea {
-    resize: vertical;
-    min-height: 80px;
-}
+textarea { min-height: 80px; }
 
 button {
     border: none;
@@ -55,49 +46,26 @@ button {
     cursor: pointer;
 }
 
-button:disabled {
-    opacity: 0.6;
-    cursor: wait;
-}
+.upload-button { background: #555; }
 
-.upload-button {
-    background: #555;
-}
-
-#preview {
-    margin-top: 15px;
-    text-align: center;
-}
-
-#preview img, #preview video {
-    max-width: 100%;
-    max-height: 350px;
+#preview img, #preview video,
+.memory img, .memory video {
+    width: 100%;
+    max-height: 400px;
+    object-fit: contain;
+    margin-top: 12px;
     border-radius: 10px;
+    background: #111;
 }
 
 .memory {
     border-top: 1px solid #ddd;
     padding: 20px 0;
-    margin-top: 15px;
 }
 
-.memory img, .memory video {
-    width: 100%;
-    max-height: 400px;
-    object-fit: contain;
-    border-radius: 10px;
-    margin-top: 10px;
-    background: #111;
-}
+.delete-button { background: #c0392b; }
 
-.delete-button {
-    background: #c0392b;
-}
-
-#status {
-    text-align: center;
-    margin: 12px 0;
-}
+#status { text-align: center; }
 </style>
 </head>
 
@@ -111,19 +79,13 @@ button:disabled {
 
 <textarea id="description" placeholder="Write something about this memory..."></textarea>
 
-<button class="upload-button" onclick="document.getElementById('photoInput').click()">
-Choose Photo
-</button>
+<h3>Choose a photo</h3>
+<input id="photoInput" type="file" accept="image/*">
 
-<input id="photoInput" type="file" accept="image/*" hidden>
+<h3>Choose a video</h3>
+<input id="videoInput" type="file" accept="*/*">
 
-<button class="upload-button" onclick="document.getElementById('videoInput').click()">
-Choose Video
-</button>
-
-<input id="videoInput" type="file" accept="video/*" hidden>
-
-<div id="selectedFile">No file selected</div>
+<p id="selectedFile">No file selected</p>
 
 <div id="preview"></div>
 
@@ -143,17 +105,12 @@ let previewUrl = null;
 
 const photoInput = document.getElementById("photoInput");
 const videoInput = document.getElementById("videoInput");
-const preview = document.getElementById("preview");
-const selectedFileText = document.getElementById("selectedFile");
-const statusText = document.getElementById("status");
-const addButton = document.getElementById("addButton");
 
-function selectFile(file) {
+function selectFile(file, expectedType) {
     if (!file) return;
 
-    if (!file.type.startsWith("image/") &&
-        !file.type.startsWith("video/")) {
-        alert("Please select a photo or video.");
+    if (!file.type.startsWith(expectedType)) {
+        alert("Please choose a valid " + expectedType + " file.");
         return;
     }
 
@@ -164,38 +121,40 @@ function selectFile(file) {
 
     selectedFile = file;
 
-    if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-    }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
 
     previewUrl = URL.createObjectURL(file);
 
-    selectedFileText.textContent = "Selected: " + file.name;
+    document.getElementById("selectedFile").textContent =
+        "Selected: " + file.name;
 
-    if (file.type.startsWith("video/")) {
-        preview.innerHTML = `
-            <video controls playsinline width="100%">
-                <source src="${previewUrl}">
-            </video>
-        `;
+    const preview = document.getElementById("preview");
+    preview.innerHTML = "";
+
+    if (expectedType === "video/") {
+        const video = document.createElement("video");
+        video.src = previewUrl;
+        video.controls = true;
+        video.playsInline = true;
+        preview.appendChild(video);
     } else {
-        preview.innerHTML = `
-            <img src="${previewUrl}" alt="Photo preview">
-        `;
+        const img = document.createElement("img");
+        img.src = previewUrl;
+        preview.appendChild(img);
     }
 }
 
 photoInput.addEventListener("change", function() {
     if (this.files.length) {
         videoInput.value = "";
-        selectFile(this.files[0]);
+        selectFile(this.files[0], "image/");
     }
 });
 
 videoInput.addEventListener("change", function() {
     if (this.files.length) {
         photoInput.value = "";
-        selectFile(this.files[0]);
+        selectFile(this.files[0], "video/");
     }
 });
 
@@ -205,16 +164,14 @@ async function loadMemories() {
     try {
         const response = await fetch("/memories");
 
-        if (!response.ok) {
-            throw new Error("Could not load memories.");
-        }
+        if (!response.ok) throw new Error("Could not load memories.");
 
         const memories = await response.json();
 
         container.innerHTML = "";
 
         if (!memories.length) {
-            container.innerHTML = "<p>No memories saved yet.</p>";
+            container.textContent = "No memories saved yet.";
             return;
         }
 
@@ -228,8 +185,7 @@ async function loadMemories() {
             const description = document.createElement("p");
             description.textContent = memory.description || "";
 
-            div.appendChild(title);
-            div.appendChild(description);
+            div.append(title, description);
 
             if (memory.image_url) {
                 if (memory.media_type === "video") {
@@ -251,14 +207,12 @@ async function loadMemories() {
                 ? new Date(memory.created_at).toLocaleString()
                 : "";
 
-            div.appendChild(date);
-
             const deleteButton = document.createElement("button");
             deleteButton.className = "delete-button";
             deleteButton.textContent = "Delete Memory";
             deleteButton.onclick = () => deleteMemory(memory.id);
 
-            div.appendChild(deleteButton);
+            div.append(date, deleteButton);
             container.appendChild(div);
         });
 
@@ -270,6 +224,8 @@ async function loadMemories() {
 async function addMemory() {
     const title = document.getElementById("title").value.trim();
     const description = document.getElementById("description").value.trim();
+    const status = document.getElementById("status");
+    const addButton = document.getElementById("addButton");
 
     if (!title || !description) {
         alert("Please enter a title and description.");
@@ -282,13 +238,12 @@ async function addMemory() {
     }
 
     const formData = new FormData();
-
     formData.append("title", title);
     formData.append("description", description);
     formData.append("image", selectedFile);
 
     addButton.disabled = true;
-    statusText.textContent = "Uploading memory...";
+    status.textContent = "Uploading...";
 
     try {
         const response = await fetch("/memories", {
@@ -309,38 +264,32 @@ async function addMemory() {
         videoInput.value = "";
         selectedFile = null;
 
-        if (previewUrl) {
-            URL.revokeObjectURL(previewUrl);
-            previewUrl = null;
-        }
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
 
-        preview.innerHTML = "";
-        selectedFileText.textContent = "No file selected";
+        document.getElementById("preview").innerHTML = "";
+        document.getElementById("selectedFile").textContent = "No file selected";
 
-        statusText.textContent = "Memory saved successfully!";
+        status.textContent = "Memory saved successfully!";
 
         await loadMemories();
 
     } catch (error) {
-        statusText.textContent = "Error: " + error.message;
+        status.textContent = "Error: " + error.message;
     } finally {
         addButton.disabled = false;
     }
 }
 
 async function deleteMemory(id) {
-    if (!confirm("Are you sure you want to delete this memory?")) {
-        return;
-    }
+    if (!confirm("Delete this memory?")) return;
 
     try {
         const response = await fetch("/memories/" + encodeURIComponent(id), {
             method: "DELETE"
         });
 
-        if (!response.ok) {
-            throw new Error("Could not delete memory.");
-        }
+        if (!response.ok) throw new Error("Could not delete memory.");
 
         await loadMemories();
 
