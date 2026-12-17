@@ -1,131 +1,199 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Memories</title>
 
-    <title>My Memories</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f2f2;
+    margin: 0;
+    padding: 20px;
+}
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f2f2f2;
-            margin: 0;
-            padding: 20px;
-        }
+.container {
+    max-width: 700px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+}
 
-        .container {
-            max-width: 700px;
-            margin: auto;
-            background: white;
-            padding: 25px;
-            border-radius: 15px;
-        }
+h1 {
+    text-align: center;
+}
 
-        h1 {
-            text-align: center;
-        }
+input, textarea, button {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    margin-top: 10px;
+    font-size: 16px;
+}
 
-        input,
-        textarea,
-        button {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 12px;
-            margin-top: 10px;
-            font-size: 16px;
-        }
+textarea {
+    height: 120px;
+    resize: vertical;
+}
 
-        textarea {
-            height: 120px;
-            resize: vertical;
-        }
+button {
+    background: black;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
 
-        button {
-            background: black;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-        }
+button:disabled {
+    opacity: 0.6;
+}
 
-        button:hover {
-            background: #333;
-        }
+.memory {
+    margin-top: 20px;
+    padding: 15px;
+    background: #eeeeee;
+    border-radius: 10px;
+}
 
-        .memory {
-            margin-top: 20px;
-            padding: 15px;
-            background: #eeeeee;
-            border-radius: 10px;
-        }
+.memory h3 {
+    margin-top: 0;
+}
 
-        .memory h3 {
-            margin-top: 0;
-        }
+.memory p {
+    white-space: pre-wrap;
+}
 
-        .memory p {
-            white-space: pre-wrap;
-        }
+.memory img,
+.memory video {
+    display: block;
+    width: 100%;
+    max-width: 650px;
+    height: auto;
+    margin-top: 15px;
+    border-radius: 10px;
+}
 
-        .memory img {
-            display: block;
-            width: 100%;
-            max-width: 650px;
-            height: auto;
-            margin-top: 15px;
-            border-radius: 10px;
-        }
+.memory video {
+    background: black;
+}
 
-        .date {
-            color: #666;
-            font-size: 13px;
-        }
+.date {
+    color: #666;
+    font-size: 13px;
+    margin-top: 5px;
+}
 
-        .error {
-            color: red;
-        }
-    </style>
+.delete-button {
+    background: #d62828;
+    margin-top: 15px;
+}
+
+.error {
+    color: red;
+}
+
+.preview {
+    display: none;
+    margin-top: 15px;
+}
+
+.preview img,
+.preview video {
+    width: 100%;
+    max-height: 350px;
+    object-fit: contain;
+}
+</style>
 </head>
 
 <body>
 
 <div class="container">
 
-    <h1>📸 My Memories</h1>
+<h1>📸 My Memories</h1>
 
-    <input
-        id="title"
-        type="text"
-        placeholder="Memory title"
-    >
+<input
+    id="title"
+    type="text"
+    placeholder="Memory title"
+>
 
-    <textarea
-        id="description"
-        placeholder="Write about your memory..."
-    ></textarea>
+<textarea
+    id="description"
+    placeholder="Write about your memory..."
+></textarea>
 
-    <input
-        id="image"
-        type="file"
-        accept="image/png, image/jpeg, image/webp"
-    >
+<input
+    id="image"
+    type="file"
+    accept="image/*,video/mp4,video/webm,video/quicktime"
+>
 
-    <button onclick="addMemory()">
-        Add Memory
-    </button>
+<div id="preview" class="preview"></div>
 
-    <h2>Saved Memories</h2>
+<button id="addButton" onclick="addMemory()">
+    Add Memory
+</button>
 
-    <div id="memories">
-        Loading memories...
-    </div>
+<h2>Saved Memories</h2>
+
+<div id="memories">
+    Loading memories...
+</div>
 
 </div>
 
-
 <script>
+
+// FILE PREVIEW
+
+let previewUrl = null;
+
+document.getElementById("image").addEventListener("change", function() {
+
+    const file = this.files[0];
+    const preview = document.getElementById("preview");
+
+    preview.innerHTML = "";
+
+    if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+    }
+
+    if (!file) {
+        preview.style.display = "none";
+        return;
+    }
+
+    previewUrl = URL.createObjectURL(file);
+    preview.style.display = "block";
+
+    if (file.type.startsWith("video/")) {
+
+        const video = document.createElement("video");
+        video.src = previewUrl;
+        video.controls = true;
+        video.playsInline = true;
+
+        preview.appendChild(video);
+
+    } else if (file.type.startsWith("image/")) {
+
+        const image = document.createElement("img");
+        image.src = previewUrl;
+        image.alt = "Selected memory preview";
+
+        preview.appendChild(image);
+
+    }
+
+});
+
+
+// LOAD MEMORIES
 
 async function loadMemories() {
 
@@ -151,124 +219,177 @@ async function loadMemories() {
         memories.forEach(function(memory) {
 
             const div = document.createElement("div");
-
             div.className = "memory";
 
+            // TITLE
 
-            // Title
             const title = document.createElement("h3");
-            title.textContent = memory.title;
+            title.textContent = memory.title || "Untitled memory";
 
             div.appendChild(title);
 
+            // DESCRIPTION
 
-            // Description
             const description = document.createElement("p");
-            description.textContent = memory.description;
+            description.textContent = memory.description || "";
 
             div.appendChild(description);
 
+            // DATE
 
-            // Date
             if (memory.created_at) {
 
                 const date = document.createElement("div");
-
                 date.className = "date";
 
-                date.textContent =
-                    new Date(memory.created_at).toLocaleString();
+                date.textContent = new Date(
+                    memory.created_at
+                ).toLocaleString();
 
                 div.appendChild(date);
+
             }
 
+            // IMAGE OR VIDEO
 
-            // IMAGE
             if (memory.image_url) {
 
-                const image = document.createElement("img");
+                if (memory.media_type === "video") {
 
-                image.src = memory.image_url;
+                    const video = document.createElement("video");
 
-                image.alt = "Memory picture";
+                    video.src = memory.image_url;
+                    video.controls = true;
+                    video.preload = "metadata";
+                    video.playsInline = true;
 
-                image.loading = "lazy";
+                    div.appendChild(video);
 
-                image.onerror = function() {
+                } else {
 
-                    console.log(
-                        "Image could not load:",
-                        memory.image_url
-                    );
+                    const image = document.createElement("img");
 
-                };
+                    image.src = memory.image_url;
+                    image.alt = "Memory picture";
+                    image.loading = "lazy";
 
-                div.appendChild(image);
+                    div.appendChild(image);
+
+                }
+
             }
 
+            // DELETE BUTTON
 
+            const deleteButton = document.createElement("button");
+
+            deleteButton.textContent = "🗑️ Delete";
+            deleteButton.className = "delete-button";
+
+            deleteButton.onclick = async function() {
+
+                if (!confirm("Are you sure you want to delete this memory?")) {
+                    return;
+                }
+
+                try {
+
+                    const response = await fetch(
+                        "/memories/" + memory.id,
+                        {
+                            method: "DELETE"
+                        }
+                    );
+
+                    if (response.ok) {
+                        alert("Memory deleted!");
+                        loadMemories();
+                    } else {
+                        alert("Could not delete memory.");
+                    }
+
+                } catch (error) {
+
+                    console.error(error);
+                    alert("Could not connect to the server.");
+
+                }
+
+            };
+
+            div.appendChild(deleteButton);
             container.appendChild(div);
 
         });
 
-    }
-
-    catch (error) {
+    } catch (error) {
 
         console.error(error);
 
         container.innerHTML =
             '<p class="error">Could not load memories.</p>';
+
     }
+
 }
 
 
+// ADD MEMORY
+
 async function addMemory() {
 
-    const title =
-        document.getElementById("title").value.trim();
+    const title = document.getElementById("title").value.trim();
 
-    const description =
-        document.getElementById("description").value.trim();
+    const description = document.getElementById("description").value.trim();
 
-    const image =
-        document.getElementById("image").files[0];
+    const file = document.getElementById("image").files[0];
 
+    const addButton = document.getElementById("addButton");
 
     if (!title || !description) {
-
         alert("Please enter a title and description.");
-
         return;
     }
 
+    if (file) {
+
+        if (!file.type.startsWith("image/") &&
+            !file.type.startsWith("video/")) {
+
+            alert("Please select an image or video.");
+            return;
+
+        }
+
+        if (file.size > 20 * 1024 * 1024) {
+
+            alert("Your file must be 20 MB or smaller.");
+            return;
+
+        }
+
+    }
 
     const formData = new FormData();
 
     formData.append("title", title);
-
     formData.append("description", description);
 
-
-    if (image) {
-
-        formData.append("image", image);
+    if (file) {
+        formData.append("image", file);
     }
-
 
     try {
 
+        addButton.disabled = true;
+        addButton.textContent = "Uploading...";
+
         const response = await fetch("/memories", {
-
             method: "POST",
-
             body: formData
-
         });
 
-
         const result = await response.json();
-
 
         if (!response.ok) {
 
@@ -278,36 +399,42 @@ async function addMemory() {
             );
 
             return;
-        }
 
+        }
 
         alert("Memory saved! 🎉");
 
-
-        // Clear the form
         document.getElementById("title").value = "";
-
         document.getElementById("description").value = "";
-
         document.getElementById("image").value = "";
 
+        document.getElementById("preview").innerHTML = "";
+        document.getElementById("preview").style.display = "none";
 
-        // Reload memories
-        loadMemories();
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
 
-    }
+        await loadMemories();
 
-    catch (error) {
+    } catch (error) {
 
         console.error(error);
-
         alert("Could not connect to the server.");
 
+    } finally {
+
+        addButton.disabled = false;
+        addButton.textContent = "Add Memory";
+
     }
+
 }
 
 
-// Load memories when the website opens
+// LOAD WHEN PAGE OPENS
+
 loadMemories();
 
 </script>
